@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://smart-home-deals-il.github.io/sitemap.xml
