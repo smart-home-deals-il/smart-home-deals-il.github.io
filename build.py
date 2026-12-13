@@ -24,6 +24,7 @@ DESCRIPTION = ("דילים יומיים מעלי אקספרס לבית ולמט�
                "רק מוצרים עם דירוג גבוה ואלפי קונים, שנשלחים לישראל.")
 DISCLOSURE = "הקישורים בדף הם קישורי שותפים. קנייה דרכם לא משנה את המחיר, ועוזרת לנו להמשיך למצוא דילים."
 SKIP_LINE = re.compile(r"(שתפו את הערוץ|קישור שותפים|@" + CHANNEL + r")", re.I)
+OFF_TOPIC = re.compile(r"(רכב|מכונית|\bcar\b)", re.I)
 UA = {"User-Agent": "Mozilla/5.0 (compatible; deals-site-builder)"}
 
 
@@ -73,6 +74,8 @@ def fetch_posts() -> list:
         lines = [l for l in parser.lines if l and not SKIP_LINE.search(l)
                  and not l.startswith("🛒") and "aliexpress" not in l]
         m_img = re.search(r"tgme_widget_message_photo_wrap[^>]*background-image:url\('([^']+)'\)", block)
+        if not m_img:
+            continue  # summaries and text posts stay in the channel only
         m_time = re.search(r'<time[^>]*datetime="([^"]+)"', block)
         posts.append({
             "id": int(m_id.group(1)),
@@ -170,7 +173,9 @@ def main() -> int:
     by_id = {d["id"]: d for d in known}
     for p in fresh:
         by_id[p["id"]] = p
-    deals = sorted(by_id.values(), key=lambda d: d["id"], reverse=True)[:MAX_DEALS]
+    deals = [d for d in by_id.values()
+             if d.get("photo") and not any(OFF_TOPIC.search(l) for l in d["lines"])]
+    deals = sorted(deals, key=lambda d: d["id"], reverse=True)[:MAX_DEALS]
     for d in deals:
         save_image(d)
     keep = {f"{d['id']}.jpg" for d in deals}
